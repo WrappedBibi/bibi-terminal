@@ -11,6 +11,7 @@ const POLL_MS = 4000;
 export default function SignalFeed() {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [tick, setTick] = useState(0);
+  const seen = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -22,7 +23,10 @@ export default function SignalFeed() {
         const data: SignalsResponse = await res.json();
         if (!alive) return;
         setSignals((prev) => {
-          const merged = [...data.signals, ...prev].slice(0, 40);
+          const fresh = data.signals.filter((s) => !seen.current.has(s.id));
+          fresh.forEach((s) => seen.current.add(s.id));
+          if (fresh.length === 0) return prev;
+          const merged = [...fresh, ...prev].slice(0, 40);
           return merged;
         });
       } catch {
